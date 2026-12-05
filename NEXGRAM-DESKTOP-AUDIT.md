@@ -58,11 +58,11 @@
 ### Команды ImageMagick для Windows CMD
 
 Из корня репозитория; готовый квадратный PNG — `%USERPROFILE%\Downloads\N.png`.
-Следующая одна команда запишет все растровые размеры и оба ICO (утилита `magick`
-должна быть в PATH):
+Следующая команда запускает записанные по каждому размеру команды `magick` и
+обновляет оба ICO (утилита `magick` должна быть в PATH):
 
 ```cmd
-powershell -NoProfile -Command "$p='Telegram/Resources/art'; $src=\"$env:USERPROFILE/Downloads/N.png\"; foreach($n in 16,32,48,64,128,256,512){ & magick $src -resize \"$($n)x$($n)!\" \"$p/icon$n.png\"; $m=$n*2; & magick $src -resize \"$($m)x$($m)!\" \"$p/icon$n@2x.png\" }; foreach($f in 'logo_256.png','logo_256_no_margin.png','iconbig_green.png'){ & magick $src -resize 256x256! \"$p/$f\" }; foreach($f in 'icon_green.png','icon_round512@2x.png'){ & magick $src -resize 1024x1024! \"$p/$f\" }; & magick $src -define icon:auto-resize=256,128,64,48,32,24,16 \"$p/icon256.ico\"; Copy-Item \"$p/icon256.ico\" \"$p/ayu/default/app_icon.ico\" -Force"
+tools\nexgram-icons.cmd "%USERPROFILE%\Downloads\N.png"
 ```
 
 Растровая команда не заменяет вектор `art/ayu/default/app.svg` и три символических
