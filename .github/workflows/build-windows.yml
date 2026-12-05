@@ -1,0 +1,106 @@
+name: Nexgram Desktop Windows
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 360
+    env:
+      TBUILD: ${{ github.workspace }}\TBuild
+    defaults:
+      run:
+        shell: cmd
+    steps:
+      - name: Prepare build directory
+        run: |
+          mkdir "%USERPROFILE%\TBuild\Libraries"
+          mklink /d "%GITHUB_WORKSPACE%\TBuild" "%USERPROFILE%\TBuild"
+
+      - name: Checkout source and submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          path: TBuild/tdesktop
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Set up MSVC x64
+        uses: ilammy/msvc-dev-cmd@v1.13.0
+        with:
+          arch: x64
+          vsversion: '2022'
+          toolset: '14.44'
+          sdk: '10.0.26100.0'
+
+      - name: Cache build dependencies
+        uses: actions/cache@v4
+        with:
+          path: |
+            ${{ env.TBUILD }}\ThirdParty
+            ${{ env.TBUILD }}\Libraries
+          key: windows-x64-v1444-${{ hashFiles('TBuild/tdesktop/Telegram/build/prepare/prepare.py', 'TBuild/tdesktop/Telegram/build/qt_version.py', 'TBuild/tdesktop/.gitmodules') }}
+
+      - name: Prepare libraries
+        working-directory: ${{ env.TBUILD }}
+        env:
+          GYP_MSVS_OVERRIDE_PATH: C:\Program Files\Microsoft Visual Studio\2022\Enterprise\
+          GYP_MSVS_VERSION: 2022
+        run: call tdesktop\Telegram\build\prepare\win.bat silent
+
+      - name: Configure and build Release
+        working-directory: ${{ env.TBUILD }}\tdesktop\Telegram
+        env:
+          API_ID: ${{ secrets.TELEGRAM_API_ID }}
+          API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
+        run: |
+          if "%API_ID%"=="" (echo TELEGRAM_API_ID secret is missing & exit /b 1)
+          if "%API_HASH%"=="" (echo TELEGRAM_API_HASH secret is missing & exit /b 1)
+          call configure.bat x64 ^
+            -D TDESKTOP_API_ID=%API_ID% ^
+            -D TDESKTOP_API_HASH=%API_HASH% ^
+            -D CMAKE_CONFIGURATION_TYPES=Release ^
+            -D CMAKE_COMPILE_WARNING_AS_ERROR=OFF ^
+            -D CMAKE_MSVC_DEBUG_INFORMATION_FORMAT= ^
+            -D DESKTOP_APP_DISABLE_AUTOUPDATE=ON ^
+            -D DESKTOP_APP_DISABLE_CRASH_REPORTS=ON
+          if errorlevel 1 exit /b 1
+          cmake --build ..\out --config Release --parallel
+          if errorlevel 1 exit /b 1
+
+      - name: Package executable and runtime files
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $source = Join-Path $env:TBUILD 'tdesktop'
+          $out = Join-Path $source 'out/Release'
+          $stage = Join-Path $env:RUNNER_TEMP 'nexgram-package'
+          New-Item -ItemType Directory -Path $stage -Force | Out-Null
+          $exe = Join-Path $out 'Nexgram.exe'
+          if (!(Test-Path $exe)) { throw "Missing Release output: $exe" }
+          Copy-Item $exe $stage
+          Get-ChildItem $out -Filter '*.dll' -File | Copy-Item -Destination $stage
+          foreach ($dir in @('platforms', 'imageformats', 'iconengines', 'styles', 'tls', 'translations')) {
+            $item = Join-Path $out $dir
+            if (Test-Path $item) { Copy-Item $item $stage -Recurse }
+          }
+          Copy-Item (Join-Path $source 'LICENSE') $stage
+          Copy-Item (Join-Path $source 'LEGAL') $stage
+          "Corresponding source revision: $env:GITHUB_SERVER_URL/$env:GITHUB_REPOSITORY/tree/$env:GITHUB_SHA`nInclude all pinned git submodules when obtaining the source." | Set-Content (Join-Path $stage 'SOURCE-INFO.txt') -Encoding utf8
+          Get-ChildItem $stage -Recurse | ForEach-Object FullName
+          Compress-Archive -Path "$stage/*" -DestinationPath "$env:RUNNER_TEMP/Nexgram-Windows-x64.zip" -Force
+
+      - name: Upload Windows zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nexgram-Windows-x64
+          path: ${{ runner.temp }}\Nexgram-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14
