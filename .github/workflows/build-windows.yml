@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   windows:
-    runs-on: windows-2025
+    runs-on: windows-2022
     timeout-minutes: 360
     env:
       TBUILD: ${{ github.workspace }}\TBuild
