@@ -9177,8 +9177,8 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 "ayu_InvalidConnectionLayerNote" = "You should re-login due to an error during the update.";
 "ayu_LocalPremiumNotice" = "You're using **local** Telegram Premium.\nIt **won't** give you any benefits.\n**Enjoy the star near your nickname!**";
 "ayu_DeveloperPopup" = "**{item}** is a member of the **exteraGram** development team.";
-"ayu_SupporterPopup" = "**{item}** supported the development of **exteraGram** or **Nexgram** and received an unique badge.";
-"ayu_OfficialResourcePopup" = "**{item}** is the official resource of **exteraGram** or **Nexgram**.";
+"ayu_SupporterPopup" = "**{item}** has a supporter badge.";
+"ayu_OfficialResourcePopup" = "**{item}** has an official resource badge.";
 "ayu_MutualContactInfo" = "This contact is mutual.";
 "ayu_SessionInfoOfficialApp" = "Official app";
 "ayu_SettingsWatermark" = "Based on open-source software. See the license and source information.";

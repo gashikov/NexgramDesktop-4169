@@ -180,6 +180,13 @@ void AyuLanguage::applyLanguageJson(QJsonDocument doc) {
 	const auto json = doc.object();
 	for (const QString &brokenKey : json.keys()) {
 		auto key = qsl("ayu_") + brokenKey;
+		if (brokenKey == qsl("SettingsWatermark")
+			|| brokenKey == qsl("FirstLaunchAlert")
+			|| brokenKey == qsl("ExteraChatsAlert")
+			|| brokenKey == qsl("SupporterPopup")
+			|| brokenKey == qsl("OfficialResourcePopup")) {
+			continue;
+		}
 		auto val = json.value(brokenKey).toString().replace(qsl("&amp;"), qsl("&"));
 		val.replace(QRegularExpression(qsl("(?<![A-Za-z0-9_./-])AyuGram(?![A-Za-z0-9_/-])"), QRegularExpression::CaseInsensitiveOption), qsl("Nexgram"));
 
