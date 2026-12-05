@@ -55,8 +55,8 @@ rpl::producer<TextWithEntities> Text() {
 
 } // namespace
 
-void AboutBox(not_null<Ui::GenericBox*> box, Window::SessionController* controller) {
-	box->setTitle(rpl::single(u"AyuGram Desktop"_q));
+void AboutBox(not_null<Ui::GenericBox*> box, Window::SessionController* /*controller*/) {
+	box->setTitle(rpl::single(u"Nexgram Desktop"_q));
 
 	auto layout = box->verticalLayout();
 
@@ -90,15 +90,6 @@ void AboutBox(not_null<Ui::GenericBox*> box, Window::SessionController* controll
 	addText(Text());
 
 	box->addButton(tr::lng_close(), [=] { box->closeBox(); });
-	box->addLeftButton(
-		rpl::single(QString("@AyuGramReleases")),
-		[box, controller]
-		{
-			box->closeBox();
-			controller->showPeerByLink(Window::PeerByLinkInfo{
-				.usernameOrId = QString("ayugramreleases"),
-			});
-		});
 
 	box->setWidth(st::aboutWidth);
 }
